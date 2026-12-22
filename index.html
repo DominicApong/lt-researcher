@@ -38,7 +38,7 @@ let R={},S={t:'p',k:'',q:'',rows:[],pg:0,more:false},P,I,me,tm;
 const bn=id=>R.br.find(b=>b.id==id)?.name||'',cn=id=>R.cats.find(c=>c.id==id)?.name||'';
 const deb=(f,ms=250)=>(...a)=>{clearTimeout(tm);tm=setTimeout(()=>f(...a),ms)};
 const toast=(m,bad)=>{const d=document.createElement('div');d.className='toast'+(bad?' bad':'');d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),bad?6000:2200)};
-const nice=m=>/ingredients_name_/.test(m)?'An ingredient with this name already exists.':/products_identity_uq/.test(m)?'This product already exists (same brand and name). Open it and add the new size or pack there.':/articles_identity_uq/.test(m)?'This pack already exists for this product.':/brands_name_/.test(m)?'This brand already exists.':/stores_identity/.test(m)?'This store already exists (same name, city and address).':/barcode/.test(m)?'A barcode is invalid or already used by another product.':m;
+const nice=m=>/ingredients_name_/.test(m)?'An ingredient with this name already exists.':/products_identity_uq/.test(m)?'This product already exists (same brand and name). Open it and add the new size or pack there.':/articles_identity_uq/.test(m)?'This pack already exists for this product.':/brands_name_/.test(m)?'This brand already exists.':/nutrients_code/.test(m)?'This nutrient already exists in the list.':/stores_identity/.test(m)?'This store already exists (same name, city and address).':/barcode/.test(m)?'A barcode is invalid or already used by another product.':m;
 const db=async p=>{const r=await p;if(r.error){toast(nice(r.error.message),1);throw r.error}return r.data};
 const set=(o,p,v)=>{const k=p.split('.');const l=k.pop();k.reduce((a,x)=>a[x],o)[l]=v};
 const get=(o,p)=>p.split('.').reduce((a,x)=>a[x],o);
@@ -92,7 +92,7 @@ function drawP(){S.v='p';const k=P.kind,cats=R.cats.filter(c=>c.kind==k),tops=ca
  const co=tops.map(t=>{const ch=cats.filter(c=>c.parent_id==t.id),o=c=>`<option value=${c.id} ${P.category_id==c.id?'selected':''}>${esc(c.name)}</option>`;return ch.length?`<optgroup label="${esc(t.name)}">${ch.map(o).join('')}</optgroup>`:o(t)}).join('');
  const ir=P.ing.map((x,i)=>{const miss=x.id&&x.kinds&&!x.kinds.includes(k);return `<div class=row style="cursor:default"><span class=m>${i+1}</span><div><b>${esc(x.name||x.input)}</b>${x.lt&&x.lt!=x.name?` <span class=m>“${esc(x.lt)}”</span>`:''}<br>${x.st=='ok'&&!miss?`<span class=ok>In database</span> <button data-act=editIng data-i=${i}>Open</button>`:x.st=='similar'?`<span class=warn>Similar existing: ${esc(x.cand)}</span> <button data-act=useC data-i=${i}>Use it</button> <button data-act=createIng data-i=${i}>Different, create new</button>`:miss?`<span class=warn>Needs a ${k} assessment</span> <button data-act=editIng data-i=${i}>Add it</button>`:`<span class=bad>New</span> <button data-act=createIng data-i=${i}>Create</button>`}</div><button data-act=rmIng data-i=${i} aria-label=Remove>✕</button></div>`}).join('');
  app.innerHTML=`<main><button data-act=back>← Back to list</button>
-<div class=card><b>${P.id?'Edit':'New'} ${k} product</b>${P.id?`<div class=m>Last edit by ${esc(P.updated_by||'—')}</div>`:''}
+<div class=card><div class=bar><b>${P.id?'Edit':'New'} ${k} product</b>${P.id?'<button data-act=dupP>Copy as new product</button>':''}</div>${P.copyOf?`<div class=warn>Unsaved copy of “${esc(P.copyOf)}”. Change the name and whatever differs, then save. Barcodes and photos were cleared.</div>`:''}${P.id?`<div class=m>Last edit by ${esc(P.updated_by||'—')}</div>`:''}
 <label>Photo</label>${P.image_url?`<img class=pic src="${esc(P.image_url)}" alt="">`:''}<input type=file accept="image/*" capture=environment>
 <label>Product name (without the brand)</label><input data-k=name value="${esc(P.name)}">
 <label>Brand ${P.brand_id?'<span class=ok>✓</span>':''}</label><input data-k=brand_txt value="${esc(P.brand_txt)}" autocomplete=off><div id=bs></div>
@@ -102,7 +102,7 @@ function drawP(){S.v='p';const k=P.kind,cats=R.cats.filter(c=>c.kind==k),tops=ca
 ${ir}<label>Add one ingredient</label><input data-sf=ing placeholder="Type a name, other name or E-number" autocomplete=off><div id=is></div></div>
 <div class=card><b>Packs and barcodes</b><div class=m>Each size, packaging, barcode or supplier is its own pack. The product details above are shared by all of them.</div>${P.arts.map(artHTML).join('')}<button data-act=addArt>＋ Add another pack</button><datalist id=pkl><option>Bottle<option>Can<option>Sachet<option>Jar<option>Tube<option>Carton<option>Box<option>Bag<option>Pallet</datalist></div>
 <div class=card><b>Allergens on the label</b> <span class=m>(tap: contains → may contain → none)</span><div>${R.alg.map(a=>`<span class="chip ${P.alg[a.id]?'on':''}" data-act=alg data-id=${a.id}>${esc(a.name)}${P.alg[a.id]=='may_contain'?' (may)':''}</span>`).join('')}</div></div>
-${k=='food'?`<div class=card><b>Nutrition per 100 g / 100 ml</b><div class=g2>${R.nut.map(n=>`<div><label>${esc(n.name)} (${esc(n.unit)})</label><input type=number step=any data-k="nut.${n.id}" value="${esc(P.nut[n.id]??'')}"></div>`).join('')}</div></div>`:''}
+${k=='food'?`<div class=card><b>Nutrition per 100 g / 100 ml</b><div class=g2>${R.nut.map(n=>`<div><label>${esc(n.name)} (${esc(n.unit)})</label><input type=number step=any data-k="nut.${n.id}" value="${esc(P.nut[n.id]??'')}"></div>`).join('')}</div><button data-act=newN style="margin-top:8px">＋ New nutrient</button></div>`:''}
 <button class=pri data-act=saveP>Save product</button></main>`}
 async function saveP(){const k=P.kind;if(!P.name?.trim())return toast('Enter the product name.',1);if(!P.brand_id)return toast('Choose a brand from the list, or create it.',1);if(!P.category_id)return toast('Choose a category.',1);
  const ok=P.ing.filter(x=>x.id&&x.kinds?.includes(k)),skip=P.ing.length-ok.length;
@@ -161,6 +161,14 @@ const A={
  rmIng(d){P.ing.splice(d.i,1);drawP()},
  async addIng(d){P.ing.push({id:+d.id,name:d.name,st:'ok'});await kindsFor(P.ing);drawP()},addNew(d){openI(null,P.kind,d.n,-1)},
  tgS(d,t){const s=P.arts[d.a].st,id=+d.id;s.has(id)?s.delete(id):s.add(id);t.classList.toggle('on')},
+ async newN(){const name=prompt('Nutrient name (e.g. Magnesium)');if(!name)return;const unit=prompt('Unit (g, mg or µg)','mg');if(!unit)return;
+  const lim=confirm('Is this something to LIMIT, like sugar or salt?\nOK = limit\nCancel = beneficial, like fibre or iron');
+  const code=nz(name).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  const r=await db(sb.from('nutrients').insert({code,name:name.trim(),unit:unit.trim(),direction:lim?'limit':'beneficial'}).select().single());R.nut.push(r);drawP();toast('Nutrient added ✓')},
+ dupP(){const o=P;P={kind:o.kind,brand_id:o.brand_id,brand_txt:o.brand_txt,category_id:o.category_id,name:o.name,ingredients_text:o.ingredients_text,status:'draft',source:o.source,
+  alg:{...o.alg},nut:{...o.nut},ing:o.ing.map(x=>({...x})),copyOf:o.name,
+  arts:o.arts.map(a=>({size_value:a.size_value,size_unit:a.size_unit,packaging:a.packaging,units_per_pack:a.units_per_pack,manufacturer:a.manufacturer,label_brand_id:a.label_brand_id,st:new Set(a.st)}))};
+  drawP();scrollTo(0,0);toast('Copy ready. Change the name and what differs, then save.')},
  addArt(){P.arts.push(newArt());drawP()},rmArt(d){P.arts.splice(d.i,1);drawP()},
  async newS(d){const name=prompt('Store name');if(!name)return;const row={name:name.trim(),city:prompt('City or town')||null,address:prompt('Address or neighbourhood (optional)')||null,opening_hours:prompt('Opening hours (optional), e.g. Mon-Sat 8:00-20:00')||null};
   const r=await db(sb.from('stores').insert(row).select().single());R.st.push(r);P.arts[d.a].st.add(r.id);drawP();toast('Store added ✓')},
